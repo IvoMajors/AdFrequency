@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Effective Ad Frequency Calculator</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #0d1b2a;
+      --muted: #5b6777;
+      --accent: #ef476f;
+      --accent-2: #118ab2;
+      --bg: #f7f3e9;
+      --panel: #ffffff;
+      --line: #e6ebf2;
+      --soft: #f8fafc;
+      --shadow: 0 20px 60px rgba(13, 27, 42, 0.12);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Avenir Next", "Futura", "Trebuchet MS", "Segoe UI", sans-serif;
+      background: radial-gradient(1200px 600px at 10% -10%, #ffd9a1 0%, transparent 60%),
+                  radial-gradient(900px 500px at 90% 0%, #bde0fe 0%, transparent 60%),
+                  var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 32px 18px 60px;
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      flex: none;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+
+    .tool-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.35;
+      letter-spacing: 0;
+      max-width: 740px;
+    }
+
+    .results {
+      border-top: 1px solid var(--line);
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: minmax(280px, 1.35fr) repeat(3, minmax(190px, 0.85fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .metric {
+      border-radius: 12px;
+      background: var(--soft);
+      border: 1px solid #e9edf4;
+      padding: 10px 12px;
+      box-shadow: 0 8px 20px rgba(13, 27, 42, 0.05);
+    }
+
+    .metric-final {
+      border: 2px solid #dc2626;
+    }
+
+    .metric-explainer {
+      border-radius: 12px;
+      background: #fdfefe;
+      border: 1px solid #dbe4ef;
+      padding: 12px 14px;
+      color: #334155;
+      display: grid;
+      align-content: center;
+      gap: 6px;
+    }
+
+    .metric-explainer .k {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: #475569;
+      margin: 0;
+    }
+
+    .metric-explainer p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #475569;
+    }
+
+    .metric-explainer a {
+      color: inherit;
+    }
+
+    .factor-accent {
+      color: #b83280;
+      font-weight: 700;
+    }
+
+    .metric .k {
+      color: #475569;
+      font-size: 12px;
+      letter-spacing: 0.01em;
+    }
+
+    .metric .v {
+      margin-top: 4px;
+      font-size: 30px;
+      line-height: 0.96;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .base-edit {
+      display: inline-block;
+      min-width: 2.4ch;
+      border-bottom: 1px dashed #c7d2e3;
+      padding-bottom: 1px;
+      cursor: text;
+      outline: none;
+    }
+
+    .base-edit:focus {
+      border-bottom-color: var(--accent-2);
+      box-shadow: 0 2px 0 rgba(17, 138, 178, 0.2);
+    }
+
+    .metric .unit {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .groups {
+      display: grid;
+      gap: 0;
+    }
+
+    .group {
+      padding: 16px 16px;
+      border-top: 1px solid var(--line);
+      background: #f6f7f9;
+    }
+
+    .group:nth-child(2) { background: #eef1f5; }
+    .group:nth-child(3) { background: #e9edf2; }
+
+    .group-title {
+      text-align: center;
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #b83280;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .factor {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(265px, auto) minmax(220px, 1fr);
+      gap: 12px;
+      align-items: center;
+      margin: 8px 0;
+      border: 0;
+      padding: 0;
+    }
+
+    .factor-head {
+      margin: 0 0 10px;
+    }
+
+    .factor-head .left-text,
+    .factor-head .right-text {
+      visibility: hidden;
+      user-select: none;
+      height: 0;
+    }
+
+    .factor .left-text,
+    .factor .right-text {
+      font-size: 15px;
+      color: #3f4b5f;
+    }
+
+    .factor .left-text { text-align: left; }
+    .factor .right-text { text-align: right; }
+
+    .tick-head-wrap {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .head-side {
+      font-size: 11px;
+      font-weight: 700;
+      color: #2563eb;
+      white-space: nowrap;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+    }
+
+    .tick-heads,
+    .ticks {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      min-width: 270px;
+    }
+
+    .tick-head {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.01em;
+    }
+
+    .tick-input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .tick-label {
+      border: 1px solid #b9c6d8;
+      border-radius: 12px;
+      background: #fff;
+      height: 34px;
+      cursor: pointer;
+      transition: border 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+      user-select: none;
+      display: block;
+      position: relative;
+    }
+
+    .tick-label::after {
+      content: "✓";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 800;
+      color: transparent;
+      transition: color 0.15s ease;
+    }
+
+    .tick-input:focus + .tick-label {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(17, 138, 178, 0.14);
+    }
+
+    .tick-input:checked + .tick-label {
+      border-color: var(--accent-2);
+      background: linear-gradient(180deg, #ffffff 0%, #eef8ff 100%);
+      box-shadow: 0 6px 14px rgba(17, 138, 178, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .tick-input:checked + .tick-label::after {
+      color: var(--accent-2);
+    }
+
+    .group-tally-row {
+      display: grid;
+      grid-template-columns: minmax(190px, 1fr) minmax(270px, auto) minmax(190px, 1fr);
+      gap: 12px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .group-tally {
+      border-radius: 12px;
+      border: 1px solid #dde4ed;
+      background: #ffffff;
+      padding: 8px 12px;
+      text-align: center;
+      min-width: 250px;
+      box-shadow: 0 8px 16px rgba(13, 27, 42, 0.04);
+    }
+
+    .group-tally .v {
+      margin-top: 0;
+      font-size: 24px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      color: #0f172a;
+    }
+
+    .actions {
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 11px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(130deg, var(--accent), #ff9f1c);
+      color: #fff;
+      font-size: 14px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 20px rgba(239, 71, 111, 0.22);
+    }
+
+    .btn-export {
+      background: linear-gradient(130deg, #16a34a, #22c55e);
+    }
+
+    .btn-export:hover {
+      box-shadow: 0 10px 20px rgba(22, 163, 74, 0.28);
+    }
+
+    .btn-icon {
+      margin-right: 6px;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .disclaimer {
+      margin: 4px 6px 0;
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #6b7280;
+    }
+
+    .disclaimer a {
+      color: #475569;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 20px 12px 30px;
+      }
+
+      .brand {
+        align-items: center;
+      }
+
+      .brand-logo {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+      }
+
+      .tool-desc {
+        line-height: 1.35;
+      }
+
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .metric .k {
+        font-size: 12px;
+      }
+
+      .metric .v {
+        font-size: 30px;
+      }
+
+      .metric .unit {
+        font-size: 12px;
+      }
+
+      .group-title {
+        font-size: 14px;
+      }
+
+      .factor {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .factor .left-text,
+      .factor .right-text {
+        font-size: 15px;
+      }
+
+      .factor .right-text {
+        text-align: left;
+      }
+
+      .tick-head-wrap {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+
+      .head-side,
+      .tick-head {
+        font-size: 11px;
+        text-align: left;
+      }
+
+      .tick-heads,
+      .ticks {
+        max-width: 320px;
+        min-width: 0;
+      }
+
+      .tick-label {
+        height: 34px;
+        border-radius: 12px;
+      }
+
+      .tick-label::after {
+        font-size: 16px;
+      }
+
+      .group-tally-row {
+        grid-template-columns: 1fr;
+      }
+
+      .group-tally {
+        min-width: 0;
+      }
+
+      .group-tally .v {
+        font-size: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="masthead">
+      <div class="brand">
+        <img class="brand-logo" src="logo.svg" alt="Effective Ad Frequency logo" />
+        <div>
+          <h1>Effective Ad Frequency</h1>
+          <p class="tool-desc">Avoid ad campaign under-delivery and waste.</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="panel">
+      <section class="results">
+        <div class="metrics">
+          <aside class="metric-explainer" aria-label="Effective frequency explanation">
+            <p class="k">About</p>
+            <p>Effective frequency is the number of exposures needed for most people to notice, remember, and act on a relevant message.</p>
+            <p>Evaluate your <span class="factor-accent">Market</span>, <span class="factor-accent">Message</span> and <span class="factor-accent">Media</span> factors to obtain an estimate.</p>
+          </aside>
+          <div class="metric">
+            <div class="k">Base Frequency</div>
+            <div id="baseOut" class="v base-edit" contenteditable="true" role="textbox" aria-label="Base frequency" spellcheck="false">1.5</div>
+            <div class="unit">weekly exposures</div>
+          </div>
+          <div class="metric">
+            <div class="k">Total Adjustment</div>
+            <div id="adjustmentOut" class="v">+0.0</div>
+            <div class="unit">sum of selected factors</div>
+          </div>
+          <div class="metric metric-final">
+            <div class="k">Effective Frequency</div>
+            <div id="finalOut" class="v">1.5</div>
+            <div class="unit">weekly exposures</div>
+          </div>
+        </div>
+      </section>
+
+      <div id="groups" class="groups"></div>
+
+      <div class="actions">
+        <button type="button" id="exportCsvBtn" class="btn btn-export"><span class="btn-icon" aria-hidden="true">⬇</span>Export to CSV</button>
+        <button type="button" id="resetBtn" class="btn"><span class="btn-icon" aria-hidden="true">↺</span>Reset Defaults</button>
+      </div>
+    </section>
+
+    <p class="disclaimer">
+      Website created by <a href="https://www.linkedin.com/in/ivomajors/" target="_blank" rel="noopener noreferrer">Ivo Majors</a>. Model references: Ostrow, Facebook Marketing Science. N.B. Emperical <a href="https://ivomajors.github.io/tester/" target="_blank" rel="noopener noreferrer">validation</a> remains essential. Not for commercial use.
+    </p>
+  </main>
+
+  <script>
+    const LEVELS = [
+      { id: "m02", adjustment: -0.2 },
+      { id: "m01", adjustment: -0.1 },
+      { id: "z00", adjustment: 0.0 },
+      { id: "p01", adjustment: 0.1 },
+      { id: "p02", adjustment: 0.2 }
+    ];
+
+    const GROUPS = [
+      {
+        title: "Market Factors",
+        factors: [
+          { id: "market_brand", left: "Established brand", right: "New brand" },
+          { id: "market_share", left: "High market share", right: "Low market share" },
+          { id: "market_cycle", left: "Long purchase cycle", right: "Short purchase cycle" },
+          { id: "market_usage", left: "Less frequent usage", right: "Frequent usage" },
+          { id: "market_sov", left: "High share of voice", right: "Low share of voice" }
+        ]
+      },
+      {
+        title: "Message Factors",
+        factors: [
+          { id: "message_complexity", left: "Simple message", right: "Complex message" },
+          { id: "message_uniqueness", left: "Unique message (vs competition)", right: "Similar message" },
+          { id: "message_campaign", left: "Existing campaign/message", right: "New campaign/message" }
+        ]
+      },
+      {
+        title: "Media Factors",
+        factors: [
+          { id: "media_season", left: "Low ad clutter", right: "High ad clutter" },
+          { id: "media_editorial", left: "Compatible editorial environment", right: "Non-compatible environment" },
+          { id: "media_duration", left: "Long campaign duration", right: "Short campaign duration" },
+          { id: "media_schedule", left: "Continuous scheduling", right: "Pulse or flight scheduling" },
+          { id: "media_channels", left: "Multiple media channels", right: "Single media channel" }
+        ]
+      }
+    ];
+
+    const DEFAULT_LEVEL = "z00";
+    const DEFAULT_BASE = 1.5;
+
+    const groupsEl = document.getElementById("groups");
+    const baseOut = document.getElementById("baseOut");
+    const adjustmentOut = document.getElementById("adjustmentOut");
+    const finalOut = document.getElementById("finalOut");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function fmtSigned(value) {
+      return value >= 0 ? "+" + value.toFixed(1) : value.toFixed(1);
+    }
+
+    function renderGroups() {
+      GROUPS.forEach((group) => {
+        const section = document.createElement("section");
+        section.className = "group";
+
+        const title = document.createElement("h2");
+        title.className = "group-title";
+        title.textContent = group.title;
+        section.appendChild(title);
+
+        const headRow = document.createElement("div");
+        headRow.className = "factor factor-head";
+
+        const leftHeadSpacer = document.createElement("div");
+        leftHeadSpacer.className = "left-text";
+        leftHeadSpacer.textContent = "";
+
+        const tickHeadWrap = document.createElement("div");
+        tickHeadWrap.className = "tick-head-wrap";
+
+        const lowerSide = document.createElement("span");
+        lowerSide.className = "head-side";
+        lowerSide.textContent = "⇦ Lower";
+
+        const tickHeads = document.createElement("div");
+        tickHeads.className = "tick-heads";
+        ["Full", "Partial", "Neutral", "Partial", "Full"].forEach((labelText) => {
+          const span = document.createElement("span");
+          span.className = "tick-head";
+          span.textContent = labelText;
+          tickHeads.appendChild(span);
+        });
+
+        const higherSide = document.createElement("span");
+        higherSide.className = "head-side";
+        higherSide.textContent = "Higher ⇨";
+
+        tickHeadWrap.appendChild(lowerSide);
+        tickHeadWrap.appendChild(tickHeads);
+        tickHeadWrap.appendChild(higherSide);
+
+        const rightHeadSpacer = document.createElement("div");
+        rightHeadSpacer.className = "right-text";
+        rightHeadSpacer.textContent = "";
+
+        headRow.appendChild(leftHeadSpacer);
+        headRow.appendChild(tickHeadWrap);
+        headRow.appendChild(rightHeadSpacer);
+        section.appendChild(headRow);
+
+        group.factors.forEach((factor) => {
+          const row = document.createElement("fieldset");
+          row.className = "factor";
+
+          const left = document.createElement("div");
+          left.className = "left-text";
+          left.textContent = factor.left;
+
+          const ticks = document.createElement("div");
+          ticks.className = "ticks";
+
+          LEVELS.forEach((level) => {
+            const id = factor.id + "_" + level.id;
+
+            const input = document.createElement("input");
+            input.type = "radio";
+            input.name = factor.id;
+            input.id = id;
+            input.value = level.id;
+            input.className = "tick-input";
+            if (level.id === DEFAULT_LEVEL) input.checked = true;
+            input.addEventListener("change", recalculate);
+
+            const label = document.createElement("label");
+            label.className = "tick-label";
+            label.setAttribute("for", id);
+
+            ticks.appendChild(input);
+            ticks.appendChild(label);
+          });
+
+          const right = document.createElement("div");
+          right.className = "right-text";
+          right.textContent = factor.right;
+
+          row.appendChild(left);
+          row.appendChild(ticks);
+          row.appendChild(right);
+          section.appendChild(row);
+        });
+
+        const tallyRow = document.createElement("div");
+        tallyRow.className = "group-tally-row";
+
+        const leftSpacer = document.createElement("div");
+        leftSpacer.setAttribute("aria-hidden", "true");
+
+        const tallyCard = document.createElement("div");
+        tallyCard.className = "group-tally";
+
+        const tallyValue = document.createElement("div");
+        tallyValue.className = "v";
+        tallyValue.textContent = "+0.0";
+        tallyValue.dataset.groupValue = group.title;
+
+        tallyCard.appendChild(tallyValue);
+
+        const rightSpacer = document.createElement("div");
+        rightSpacer.setAttribute("aria-hidden", "true");
+
+        tallyRow.appendChild(leftSpacer);
+        tallyRow.appendChild(tallyCard);
+        tallyRow.appendChild(rightSpacer);
+        section.appendChild(tallyRow);
+
+        groupsEl.appendChild(section);
+      });
+    }
+
+    function getBase() {
+      const raw = Number(baseOut.textContent.trim());
+      return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_BASE;
+    }
+
+    function selectedAdjustment(factorId) {
+      const checked = document.querySelector("input[name=\"" + factorId + "\"]:checked");
+      const level = LEVELS.find((l) => l.id === (checked ? checked.value : DEFAULT_LEVEL));
+      return level ? level.adjustment : 0.0;
+    }
+
+    function selectedLevelId(factorId) {
+      const checked = document.querySelector("input[name=\"" + factorId + "\"]:checked");
+      return checked ? checked.value : DEFAULT_LEVEL;
+    }
+
+    function levelLabel(levelId) {
+      const labels = {
+        m02: "Full Lower",
+        m01: "Partial Lower",
+        z00: "Neutral",
+        p01: "Partial Higher",
+        p02: "Full Higher"
+      };
+      return labels[levelId] || "Neutral";
+    }
+
+    function sanitizeCsvValue(value) {
+      const text = String(value ?? "");
+      const safeText = /^[\s]*[=+\-@]/.test(text) ? "'" + text : text;
+      return "\"" + safeText.replace(/"/g, "\"\"") + "\"";
+    }
+
+    function exportCsv() {
+      const base = getBase();
+      let total = 0;
+      GROUPS.forEach((group) => {
+        group.factors.forEach((factor) => {
+          total += selectedAdjustment(factor.id);
+        });
+      });
+      const effective = Math.max(1.0, base + total);
+
+      const rows = [
+        ["Field", "Value"],
+        ["Generated At", new Date().toISOString()],
+        ["Base Frequency", base.toFixed(1)],
+        ["Total Adjustment", fmtSigned(total)],
+        ["Effective Frequency", effective.toFixed(1)],
+        ["Disclaimer", "Not for commercial use."]
+      ];
+
+      rows.push([]);
+      rows.push(["Group", "Factor (Lower)", "Selected Level", "Adjustment", "Factor (Higher)"]);
+
+      GROUPS.forEach((group) => {
+        group.factors.forEach((factor) => {
+          const selectedId = selectedLevelId(factor.id);
+          rows.push([
+            group.title,
+            factor.left,
+            levelLabel(selectedId),
+            fmtSigned(selectedAdjustment(factor.id)),
+            factor.right
+          ]);
+        });
+      });
+
+      const csv = rows
+        .map((row) => row.map((cell) => sanitizeCsvValue(cell)).join(","))
+        .join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "effective-frequency-export-" + stamp + ".csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function recalculate() {
+      const base = getBase();
+      let total = 0;
+      const groupTotals = {};
+
+      GROUPS.forEach((group) => {
+        let subtotal = 0;
+        group.factors.forEach((factor) => {
+          const value = selectedAdjustment(factor.id);
+          total += value;
+          subtotal += value;
+        });
+        groupTotals[group.title] = subtotal;
+      });
+
+      const rawFinal = base + total;
+      const final = Math.max(1.0, rawFinal);
+
+      baseOut.textContent = base.toFixed(1);
+      adjustmentOut.textContent = fmtSigned(total);
+      finalOut.textContent = final.toFixed(1);
+
+      Object.entries(groupTotals).forEach(([name, value]) => {
+        const target = document.querySelector("[data-group-value=\"" + name + "\"]");
+        if (target) target.textContent = fmtSigned(value);
+      });
+    }
+
+    function resetDefaults() {
+      baseOut.textContent = DEFAULT_BASE.toFixed(1);
+      GROUPS.forEach((group) => {
+        group.factors.forEach((factor) => {
+          const input = document.getElementById(factor.id + "_" + DEFAULT_LEVEL);
+          if (input) input.checked = true;
+        });
+      });
+      recalculate();
+    }
+
+    baseOut.addEventListener("input", recalculate);
+    baseOut.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        baseOut.blur();
+      }
+    });
+    baseOut.addEventListener("blur", () => {
+      baseOut.textContent = getBase().toFixed(1);
+      recalculate();
+    });
+    resetBtn.addEventListener("click", resetDefaults);
+    exportCsvBtn.addEventListener("click", exportCsv);
+
+    renderGroups();
+    recalculate();
+  </script>
+</body>
+</html>
